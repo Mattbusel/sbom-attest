@@ -6,6 +6,7 @@ rust-version = "1.85"
 description = "Your SBOM is a lie until the build proves it. sbom-attest audit fails CI when a published SBOM disagrees with Cargo.lock, the compiled crate graph or vendored C/C++; also build-time CycloneDX/SPDX SBOMs, vendor diff, signed SLSA provenance"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Mattbusel/sbom-attest"
+homepage = "https://sbom.tensorust.com/?channel=sbom-attest-crate&utm_source=sbom-attest-crate"
 documentation = "https://docs.rs/sbom-attest"
 readme = "README.md"
 keywords = ["sbom", "cyclonedx", "spdx", "supply-chain", "audit"]
