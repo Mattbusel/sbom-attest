@@ -17,9 +17,9 @@
           src = ./.;
           cargoLock.lockFile = ./Cargo.lock;
           cargoBuildFlags = [ "--bin" "sbom-attest" ];
-          # nixpkgs asks aws-lc-sys (rustls, via ureq) for a system AWS-LC by default;
-          # build the vendored copy instead, as cargo install does.
-          env.AWS_LC_SYS_USE_SYSTEM = "0";
+          # nixpkgs builds aws-lc-sys (rustls, via ureq) against the system AWS-LC.
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.aws-lc ];
           # CI runs the test suite (cargo test); this build only compiles the CLI.
           doCheck = false;
           meta = {
