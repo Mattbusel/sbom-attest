@@ -208,7 +208,51 @@ struct AuditArgs {
 }
 
 #[derive(Subcommand)]
+enum ProCmd {
+    /// Attest a release SBOM (CycloneDX or SPDX JSON): advisories with severities and
+    /// fixed versions, drift from the previous release, your policy, and a signed receipt
+    /// chained to the previous release. Exits 1 when the policy fails
+    Push {
+        sbom: PathBuf,
+        /// Project name (e.g. the repository)
+        #[arg(long)]
+        project: String,
+        /// Release name (e.g. the tag); a release is immutable once attested
+        #[arg(long)]
+        release: String,
+        /// Write the full JSON report here
+        #[arg(long)]
+        json: Option<PathBuf>,
+        /// Write the signed receipt here
+        #[arg(long)]
+        receipt: Option<PathBuf>,
+        /// Exit 0 even when the policy fails
+        #[arg(long)]
+        report_only: bool,
+    },
+    /// Set a project's policy and alert webhooks from a JSON file or inline JSON, e.g.
+    /// '{"policy":{"fail_on_severity":"high","deny_licenses":["AGPL-3.0-only"]},"webhooks":["https://hooks.slack.com/..."]}'
+    Policy {
+        #[arg(long)]
+        project: String,
+        /// JSON text, or @path to read it from a file
+        policy: String,
+    },
+    /// Show every project, or one project's release ledger, policy and alerts
+    Status {
+        #[arg(long)]
+        project: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
 enum Cmd {
+    /// SBOM Attest Pro (https://sbom.tensorust.com): keeps checking releases after they
+    /// ship. New advisories against shipped releases every day, release-to-release
+    /// licence and dependency drift, CI policy gates and a signed release ledger. Needs
+    /// SBOM_ATTEST_PRO_KEY
+    #[command(subcommand)]
+    Pro(ProCmd),
     /// Verify a published SBOM against what the build links. Fails on any drift,
     /// omission, phantom, unpinned or yanked dependency, missing license or
     /// unnamed vendored C/C++ unless that check is waived with --waive
@@ -403,6 +447,7 @@ fn main() {
 fn run() -> Result<()> {
     let cli = Cli::parse();
     match cli.cmd {
+        Cmd::Pro(p) => run_pro(p)?,
         Cmd::Audit(a) => {
             if !run_audit(&a)? {
                 std::process::exit(1);
@@ -1061,4 +1106,53 @@ fn cargo_workspace_root(manifest: &Path, offline: bool) -> Option<PathBuf> {
     }
     let p = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
     p.parent().map(PathBuf::from)
+}
+
+fn run_pro(cmd: ProCmd) -> Result<()> {
+    use sbom_attest::pro;
+    let client = pro::Client::from_env()?;
+    match cmd {
+        ProCmd::Push {
+            sbom,
+            project,
+            release,
+            json,
+            receipt,
+            report_only,
+        } => {
+            let bytes =
+                std::fs::read(&sbom).with_context(|| format!("reading {}", sbom.display()))?;
+            let report = client.push(&bytes, &project, &release)?;
+            print!("{}", pro::summary(&report));
+            if let Some(p) = json {
+                write(&p, &pretty(&report))?;
+            }
+            if let Some(p) = receipt {
+                write(&p, &pretty(&report["receipt"]))?;
+            }
+            if report["passed"].as_bool() != Some(true) && !report_only {
+                std::process::exit(1);
+            }
+        }
+        ProCmd::Policy { project, policy } => {
+            let text = match policy.strip_prefix('@') {
+                Some(path) => {
+                    std::fs::read_to_string(path).with_context(|| format!("reading {path}"))?
+                }
+                None => policy,
+            };
+            let body: Value = serde_json::from_str(&text).context("policy must be JSON")?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&client.set_policy(&project, &body)?)?
+            );
+        }
+        ProCmd::Status { project } => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&client.status(project.as_deref())?)?
+            );
+        }
+    }
+    Ok(())
 }

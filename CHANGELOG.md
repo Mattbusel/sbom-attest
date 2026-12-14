@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0
+
+- New `sbom-attest pro` (feature `pro`, on with `cli`) and the `pro` library module: a
+  client for [SBOM Attest Pro](https://sbom.tensorust.com), the hosted service that keeps
+  checking a release after it ships. `pro push` attests a release SBOM (CycloneDX or
+  SPDX, any ecosystem) and returns advisories with CVSS severities and fixed versions,
+  drift from the previous release (components, versions, changed licences, licences new
+  to the product, new copyleft), the project policy result (exit 1 on failure) and an
+  Ed25519-signed receipt chained to the previous release's receipt. The service
+  re-checks each project's latest release every day and posts new advisories to your
+  webhook. `pro policy` sets `fail_on_severity`, `deny_licenses`, `fail_on_unlicensed`,
+  `fail_on_new_licenses` and webhooks; `pro status` shows the ledger. Needs
+  `SBOM_ATTEST_PRO_KEY` (plans at https://sbom.tensorust.com/#pricing). Everything the
+  free CLI did is unchanged and stays free.
+- GitHub Action: `pro-key`, `pro-project` and `pro-release` inputs attest the audited
+  SBOM to Pro in the same step; default `version` is now 0.5.0.
+- Cargo.lock: serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+
 ## 0.3.0
 
 Breaking: sbom-attest now fails by default when an SBOM does not match the build.

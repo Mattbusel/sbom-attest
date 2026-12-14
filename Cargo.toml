@@ -1,6 +1,6 @@
 [package]
 name = "sbom-attest"
-version = "0.4.9"
+version = "0.5.0"
 edition = "2021"
 rust-version = "1.85"
 description = "Your SBOM is a lie until the build proves it. sbom-attest audit fails CI when a published SBOM disagrees with Cargo.lock, the compiled crate graph or vendored C/C++; also build-time CycloneDX/SPDX SBOMs, vendor diff, signed SLSA provenance"
@@ -32,12 +32,15 @@ required-features = ["sign"]
 # can depend on it with `default-features = false` (anyhow, serde_json, sha2).
 default = ["cli"]
 # The `sbom-attest` binary (adds clap).
-cli = ["dep:clap", "sign", "binary"]
+cli = ["dep:clap", "sign", "binary", "pro"]
 # ECDSA P-256 signing: detached signatures, DSSE envelopes, JSF (adds p256, base64).
 sign = ["dep:p256", "dep:rand_core", "dep:base64"]
 # Reading built artifacts: ELF/PE/Mach-O hashing, cargo-auditable data and the
 # shared-library list (adds goblin, miniz_oxide).
 binary = ["dep:goblin", "dep:miniz_oxide"]
+# `pro` module and `sbom-attest pro`: client for SBOM Attest Pro (https://sbom.tensorust.com),
+# the hosted service that re-checks shipped releases daily (adds ureq).
+pro = ["dep:ureq"]
 
 [dependencies]
 anyhow = "1"
@@ -49,6 +52,7 @@ goblin = { version = "0.9", optional = true }
 miniz_oxide = { version = "0.8", optional = true }
 p256 = { version = "0.13", features = ["ecdsa", "pem", "pkcs8"], optional = true }
 rand_core = { version = "0.6", features = ["getrandom"], optional = true }
+ureq = { version = "3", optional = true }
 
 [package.metadata.docs.rs]
 all-features = true

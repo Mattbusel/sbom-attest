@@ -36,7 +36,19 @@ inputs:
   version:
     description: "sbom-attest version to install."
     required: false
-    default: "0.4.4"
+    default: "0.5.0"
+  pro-key:
+    description: "SBOM Attest Pro key (https://sbom.tensorust.com). When set, the SBOM is also attested to Pro: daily advisory re-checks of the release, drift from the previous release, your project policy and a signed release receipt. Pass it from a secret."
+    required: false
+    default: ""
+  pro-project:
+    description: "Pro project name (default: the repository name)."
+    required: false
+    default: ""
+  pro-release:
+    description: "Pro release name (default: the tag or branch name, plus the short commit for branches)."
+    required: false
+    default: ""
 
 outputs:
   result:
@@ -81,3 +93,18 @@ runs:
         echo "report=$report" >> "$GITHUB_OUTPUT"
         if [ "$code" = 0 ]; then echo "result=pass" >> "$GITHUB_OUTPUT"; else echo "result=fail" >> "$GITHUB_OUTPUT"; fi
         exit $code
+    - name: Attest the release to SBOM Attest Pro
+      if: ${{ inputs.pro-key != '' }}
+      id: pro
+      shell: bash
+      env:
+        SBOM_ATTEST_PRO_KEY: ${{ inputs.pro-key }}
+        SBOM: ${{ inputs.sbom }}
+        PROJECT: ${{ inputs.pro-project }}
+        RELEASE: ${{ inputs.pro-release }}
+      run: |
+        project="${PROJECT:-${GITHUB_REPOSITORY#*/}}"
+        if [ -z "$RELEASE" ]; then
+          if [ "$GITHUB_REF_TYPE" = tag ]; then RELEASE="$GITHUB_REF_NAME"; else RELEASE="${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}"; fi
+        fi
+        sbom-attest pro push "$SBOM" --project "$project" --release "$RELEASE" --json "$RUNNER_TEMP/sbom-attest-pro.json" --receipt "$RUNNER_TEMP/sbom-attest-receipt.json" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

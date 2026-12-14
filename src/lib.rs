@@ -21,7 +21,8 @@
 //! |----------|------|------------|
 //! | `sign`   | `sign` module: P-256 keys, cosign-compatible detached signatures, DSSE, JSF | `p256`, `rand_core`, `base64` |
 //! | `binary` | `binary` module: hash ELF/PE/Mach-O, read cargo-auditable data and `DT_NEEDED` | `goblin`, `miniz_oxide` |
-//! | `cli` (default) | the `sbom-attest` binary; enables `sign` and `binary` | `clap` |
+//! | `pro`    | `pro` module: client for [SBOM Attest Pro](https://sbom.tensorust.com) (daily advisory re-checks of shipped releases, release-to-release drift, policy gates, signed release ledger) | `ureq` |
+//! | `cli` (default) | the `sbom-attest` binary; enables `sign`, `binary` and `pro` | `clap` |
 //!
 //! The stable surface is the items at the crate root: [`generate`],
 //! [`GenerateOptions`], [`CargoOptions`], [`Inventory`], [`to_cyclonedx`],
@@ -57,6 +58,9 @@ pub mod cc;
 pub mod cdx;
 pub mod check;
 pub mod model;
+#[cfg(feature = "pro")]
+#[cfg_attr(docsrs, doc(cfg(feature = "pro")))]
+pub mod pro;
 pub mod provenance;
 pub mod read;
 #[cfg(feature = "sign")]
