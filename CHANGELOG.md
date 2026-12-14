@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Cargo.lock: serde, serde_core and serde_derive 1.0.230 (1.0.229 is yanked; `audit` caught it in our own release SBOM). The Action installs 0.5.1 by default.
+
 ## 0.5.0
 
 - New `sbom-attest pro` (feature `pro`, on with `cli`) and the `pro` library module: a
