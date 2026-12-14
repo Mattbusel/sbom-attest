@@ -5,7 +5,7 @@
 
   outputs = { self, nixpkgs }:
     let
-      systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
+      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       cargo = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).package;
     in
@@ -17,6 +17,9 @@
           src = ./.;
           cargoLock.lockFile = ./Cargo.lock;
           cargoBuildFlags = [ "--bin" "sbom-attest" ];
+          # nixpkgs asks aws-lc-sys (rustls, via ureq) for a system AWS-LC by default;
+          # build the vendored copy instead, as cargo install does.
+          env.AWS_LC_SYS_USE_SYSTEM = "0";
           # CI runs the test suite (cargo test); this build only compiles the CLI.
           doCheck = false;
           meta = {
