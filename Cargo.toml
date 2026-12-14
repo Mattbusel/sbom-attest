@@ -1,6 +1,6 @@
 [package]
 name = "sbom-attest"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2021"
 rust-version = "1.85"
 description = "Your SBOM is a lie until the build proves it. sbom-attest audit fails CI when a published SBOM disagrees with Cargo.lock, the compiled crate graph or vendored C/C++; also build-time CycloneDX/SPDX SBOMs, vendor diff, signed SLSA provenance"
@@ -12,7 +12,7 @@ readme = "README.md"
 keywords = ["sbom", "cyclonedx", "spdx", "supply-chain", "audit"]
 categories = ["command-line-utilities", "development-tools", "embedded"]
 authors = ["Matt Busel <matt@busel.dev>"]
-exclude = ["/tests", "/ci", "/.github", "/target", "/action.yml", "/reports", "/*__*/", "/_*/"]
+exclude = ["/tests", "/ci", "/.github", "/target", "/action.yml", "/reports", "/*__*/", "/_*/", "/flake.nix", "/flake.lock"]
 autoexamples = false
 
 [[bin]]
@@ -63,3 +63,12 @@ rustdoc-args = ["--cfg", "docsrs"]
 lto = true
 codegen-units = 1
 strip = true
+
+# `cargo binstall sbom-attest` installs the release binary instead of compiling.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/sbom-attest-v{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"

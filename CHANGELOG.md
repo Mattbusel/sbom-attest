@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.2
+
+- Release binaries for Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64)
+  on every GitHub release, with `SHA256SUMS.txt`.
+- New install routes: `cargo binstall sbom-attest` (prebuilt binary),
+  `brew install mattbusel/tap/sbom-attest`, Scoop (`mattbusel/scoop-bucket`), winget
+  (`Mattbusel.SbomAttest`) and Nix (`nix run github:Mattbusel/sbom-attest`, FlakeHub
+  `Mattbusel/sbom-attest`). No library or CLI behaviour changes.
+
 ## 0.5.1
 
 - Cargo.lock: serde, serde_core and serde_derive 1.0.230 (1.0.229 is yanked; `audit` caught it in our own release SBOM). The Action installs 0.5.1 by default.

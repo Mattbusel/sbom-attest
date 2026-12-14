@@ -1,0 +1,57 @@
+name: Release
+# Tag vX.Y.Z: builds the sbom-attest CLI for Linux, Windows and macOS and
+# attaches the archives, with SHA256SUMS.txt, to the GitHub release (the files
+# cargo binstall, Homebrew, Scoop and winget install). The crate is published
+# with cargo publish.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, ext: "" }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, ext: "" }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, ext: .exe }
+          - { os: macos-latest, target: aarch64-apple-darwin, ext: "" }
+          - { os: macos-latest, target: x86_64-apple-darwin, ext: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }} --bin sbom-attest
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          cp target/${{ matrix.target }}/release/sbom-attest${{ matrix.ext }} dist/
+          cp LICENSE-MIT LICENSE-APACHE dist/
+          cd dist
+          if [ "${{ runner.os }}" = "Windows" ]; then 7z a ../sbom-attest-${{ github.ref_name }}-${{ matrix.target }}.zip . ; else tar czf ../sbom-attest-${{ github.ref_name }}-${{ matrix.target }}.tar.gz . ; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-attest-${{ matrix.target }}
+          path: sbom-attest-${{ github.ref_name }}-*
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: sha256sum sbom-attest-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            sbom-attest-*
+            SHA256SUMS.txt
+          body: |
+            sbom-attest ${{ github.ref_name }}: prebuilt CLI for Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64). Changes: https://github.com/Mattbusel/sbom-attest/blob/main/CHANGELOG.md
+
+            Install: `cargo binstall sbom-attest`, `brew install mattbusel/tap/sbom-attest`, `scoop install mattbusel/sbom-attest` (after `scoop bucket add mattbusel https://github.com/Mattbusel/scoop-bucket`), `nix run github:Mattbusel/sbom-attest`, or `cargo install sbom-attest --locked`.
