@@ -1,0 +1,12 @@
+# pre-commit hook: audit the SBOM you publish against what the Rust build links (omitted, phantom,
+# drifted, unpinned or yanked dependencies, missing licenses, unnamed vendored C/C++).
+# Pass the SBOM path (CycloneDX or SPDX JSON) and any `sbom-attest audit` options as args, e.g.
+#   args: [sbom.cdx.json]  or  args: [sbom.cdx.json, --manifest-path, crates/app/Cargo.toml, --offline]
+# Runs when Cargo.toml, Cargo.lock or an SBOM JSON file changes. pre-commit builds the hook with cargo.
+- id: sbom-attest-audit
+  name: sbom-attest audit
+  description: Fails when the published SBOM does not match the dependencies the Rust build actually links.
+  entry: sbom-attest audit
+  language: rust
+  pass_filenames: false
+  files: '(^|/)(Cargo\.(toml|lock)|[^/]*(sbom|bom|cdx|spdx)[^/]*\.json)$'
