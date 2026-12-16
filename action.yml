@@ -1,5 +1,5 @@
 name: sbom-attest audit
-description: "Fail the build when your published SBOM does not match what the build links (omitted, phantom, drifted, unpinned or yanked dependencies, missing licenses, unnamed vendored C/C++)."
+description: 'Your SBOM is a promise. Prove it: fail the build when the published SBOM omits, invents or drifts from what you ship'
 author: Tensorust
 branding:
   icon: shield

@@ -1,34 +1,35 @@
-# sbom-attest: your SBOM is a lie until the build proves it
+# sbom-attest: Your SBOM is a lie until the build proves it.
 
 [![crates.io](https://img.shields.io/crates/v/sbom-attest.svg)](https://crates.io/crates/sbom-attest)
 [![docs.rs](https://docs.rs/sbom-attest/badge.svg)](https://docs.rs/sbom-attest)
 [![CI](https://github.com/Mattbusel/sbom-attest/actions/workflows/ci.yml/badge.svg)](https://github.com/Mattbusel/sbom-attest/actions/workflows/ci.yml)
 
-Nobody checks a published SBOM against the build it claims to describe. On November 19
-2026 we took the SBOM that 32 Rust projects attach to their latest GitHub release
-(made by cargo-cyclonedx, syft, cargo-sbom, cdxgen and others) and checked each one
-against the `Cargo.lock` and crate graph of its own release tag. **All 32 fail.**
+**An SBOM nobody verified *is a document, not evidence.*** Nobody checks a published SBOM against the build it claims to describe. We did, for the SBOMs 32 Rust projects attach to their releases. All 32 failed: hidden OpenSSL and curl builds, yanked crates, dependencies the binary cannot contain. sbom-attest audit is the check, and it fails by default.
 
-- **23 of 32** build or link a C library into the release that the SBOM never names.
-  The SBOM lists the Rust wrapper (`openssl-src`, `curl-sys`, `zstd-sys`,
-  `aws-lc-sys`, `libsqlite3-sys`), so an OpenSSL, curl or SQLite advisory never
-  matches the product. One `x86_64-unknown-linux-gnu` SBOM alone omits OpenSSL 3.6.3,
-  curl 8.21.0, librdkafka 2.12.1, lz4 1.10.0, zstd 1.5.7, AWS-LC and zlib.
-- **19 of 32** ship a crate version that crates.io has yanked (async-executor 1.14.0,
-  spin 0.9.8, chacha20 0.10.1, crypto-bigint 0.7.6 ...), and no SBOM says so.
-- **29 of 32** declare crates the release cannot contain: outside the crate graph even
-  with `--all-features --target all`. cargo-cyclonedx reads `cargo metadata`, which
-  unifies features across the workspace, so one 282-component SBOM lists 62 crates
-  (termwiz, pest, palette ...) that cargo never compiles into that binary.
-- **2** list no dependencies at all for binaries whose `Cargo.lock` holds 819 and
-  1,296 third-party crates.
+| **32 of 32** | **23 of 32** | **19 of 32** | **1,523** |
+|---|---|---|---|
+| [release SBOMs failed against their own builds](https://github.com/Mattbusel/sbom-attest/blob/main/reports/release-sboms-2026-11.json) | [hide a C library the release links, like OpenSSL](https://github.com/Mattbusel/sbom-attest) | [ship a yanked crate version no SBOM mentions](https://github.com/Mattbusel/sbom-attest) | [crates.io downloads](https://crates.io/crates/sbom-attest) |
 
-Per-project data, with `Cargo.lock` line links and the SBOM asset URLs:
-[`reports/release-sboms-2026-11.json`](reports/release-sboms-2026-11.json). This is
-not about the maintainers: they ran the standard tools, and the standard tools do not
-look at the build.
+```sh
+cargo install sbom-attest && sbom-attest audit dist/app.cdx.json
+```
 
-`sbom-attest audit` is the check, and it fails by default:
+CycloneDX and SPDX · omitted, omitted-build, vendored-c, yanked and phantom checks · run it in the workspace the release was built from
+
+**Already done.**
+
+- **32 release SBOMs. 32 failures.** Made by cargo-cyclonedx, syft, cargo-sbom, cdxgen and others, each checked against its own release tag. [Per-project data with Cargo.lock line links.](https://github.com/Mattbusel/sbom-attest/blob/main/reports/release-sboms-2026-11.json)
+- **OpenSSL, curl and SQLite, invisible.** One SBOM alone omitted OpenSSL 3.6.3, curl 8.21.0, librdkafka, lz4, zstd, AWS-LC and zlib.
+- **Crates the binary can't contain.** 29 of 32 declared dependencies outside the crate graph, so the SBOM is wrong in both directions.
+
+**Where this goes.**
+
+- **SBOMs that are attested, not asserted.** Built so the SBOM a regulator receives matches the binary that shipped.
+- **Supply-chain evidence for every release.** Where this goes: an audit trail from Cargo.lock to customer, checked on every build.
+
+Project site: https://mattbusel.github.io/sbom-attest/
+
+## Quick look
 
 ```sh
 cargo install sbom-attest
@@ -48,25 +49,12 @@ sbom-attest audit dist/app.cdx.json            # in the workspace the release wa
 | `yanked` | the build uses a crate version yanked from crates.io |
 | `no-license` | a component has no license |
 
-What the build contains comes from the build's own evidence: `Cargo.lock`, the graph
-`cargo tree` resolves for the target and features (`--target auto` reads the target
-cargo-cyclonedx records in the SBOM), the cargo-auditable list in a released
-`--binary`, `--compile-commands` / `--build-log` / `--link-map` for C and C++, and the
-source tree. A check that cannot run fails too: `--offline` skips crates.io, so
-`yanked` fails as not run. An unverified claim is not a pass.
-
-The opt-out is loud on purpose. `--waive <check>` is the only way to turn a check off;
-each waiver is printed as a warning and written into the report, so whoever reads it
-knows exactly what was not verified. Exit codes: 0 pass, 1 findings, 2 error.
-
 ```sh
 sbom-attest audit sbom.cdx.json --package my-app --target x86_64-unknown-linux-gnu \
   --features tls,metrics --json audit.json --summary audit.md
 sbom-attest audit sbom.cdx.json --binary target/release/my-app   # cargo-auditable data, no Cargo.toml needed
 sbom-attest audit sbom.cdx.json --waive no-license                # warns: this run accepts components without a license
 ```
-
-### GitHub Action
 
 ```yaml
 - run: cargo cyclonedx --format json      # or syft, cargo-sbom: anything that writes CycloneDX/SPDX JSON
@@ -77,9 +65,6 @@ sbom-attest audit sbom.cdx.json --waive no-license                # warns: this 
     features: tls,metrics      # optional: the features the release is built with
     # waive: no-license        # optional; written into the job summary when used
 ```
-
-The report goes to the job summary and the job fails on any finding. This repository
-runs the Action on its own SBOM in CI, and it passes.
 
 ## Build an SBOM from the build
 
