@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: new project site at https://mattbusel.github.io/sbom-attest/ ("Your SBOM is a lie until the build proves it."), with install box, linked proof numbers and structured data; new social preview card.
+
 ## 0.5.2
 
 - Release binaries for Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64)
